@@ -1,90 +1,70 @@
-# ChatterBox - Monorepo
+<div align="center">
 
-## Objetivo
+# ChatterBox
 
-Provar que é possível: iniciar uma conversa, trocar mensagens entre Usuário e IA,
-persistir tudo em MongoDB, e ter a IA perseguindo um objetivo definido
-("Convencer o usuário que a Terra é plana"), com bônus de streaming via WebSocket.
+**POC de chat com IA que persegue um objetivo definido, com conversas persistidas em MongoDB.**
 
-## Estrutura do monorepo
+![Linguagem](https://img.shields.io/github/languages/top/Sena32/chatterbox)
+![Status](https://img.shields.io/badge/status-estudo%20%28POC%29-yellow)
 
-```
-chatterbox/
-├── .cursor/                 # Configuração do Cursor (agente de IA no editor)
-│   ├── rules/                # Regras de projeto (.mdc) aplicadas automaticamente
-│   └── skills/                # Skills específicas (playbooks) para tarefas recorrentes
-├── specs/                   # Spec-Driven Development (SDD) — fonte da verdade do "o quê" e "como"
-│   ├── constitution.md       # Princípios inegociáveis do projeto
-│   ├── 001-iniciar-conversa/
-│   ├── 002-ia-responde-com-objetivo/
-│   └── 003-stream-mensagens-websocket/
-├── apps/
-│   ├── api/                  # ChatterBox API — Python + FastAPI + MongoDB
-│   └── web/                  # ChatterBox Web — ReactJS
-├── infra/                   # Scripts/seed de infraestrutura (ex: init do Mongo)
-├── docs/                    # Documentação complementar (arquitetura, decisões)
-├── docker-compose.yml
-├── .env.example
-└── .gitignore
-```
+[Documentação](docs/) · [Reportar problema](https://github.com/Sena32/chatterbox/issues)
+
+</div>
+
+## Sobre
+
+Prova de conceito para validar que é possível iniciar uma conversa, trocar mensagens entre usuário e IA, persistir tudo em MongoDB e ter a IA perseguindo um objetivo fixo (na POC: *"Convencer o usuário que a Terra é plana"*). Construído com Spec-Driven Development (specs em [`specs/`](specs/)) e TDD na API.
+
+## Funcionalidades
+
+- Iniciar conversa, consultar histórico e trocar mensagens com a IA via REST
+- Objetivo da IA configurável (`AI_SYSTEM_GOAL`)
+- Provedor de IA plugável: Anthropic ou Gemini via Vertex AI, ou um provedor falso para desenvolvimento
+- Documentação interativa da API em `/docs`
 
 ## Stack
 
-| Camada     | Tecnologia                          |
-|------------|--------------------------------------|
-| API        | Python 3.12, FastAPI, Motor (MongoDB async driver) |
-| Banco      | MongoDB 7                            |
-| Web        | ReactJS 18 + Vite + TypeScript        |
-| IA         | Provedor configurável via `.env` (ver `apps/api/src/services`) |
-| Realtime   | WebSocket nativo do FastAPI (opcional/requisito e) |
-| Infra local| Docker Compose                       |
+Python 3.12 + FastAPI · Motor + MongoDB 7 · React 18 + Vite + TypeScript · Tailwind · pytest · Docker Compose
 
-## Arquitetura da API (camadas)
+## Como rodar
 
-```
-controllers  →  services  →  repositories  →  models
- (HTTP/WS)      (regras de     (acesso a       (schemas /
-                 negócio)       dados/Mongo)     entidades)
-```
-
-Cada camada só conhece a camada imediatamente abaixo. Ver
-`.cursor/rules/010-backend-python-tdd.mdc` para as regras que o Cursor deve seguir
-ao gerar código nessa pasta.
-
-## Arquitetura do Web (componentes x lógica)
-
-```
-pages       → orquestram componentes + hooks
-components  → apenas apresentação (recebem props, disparam callbacks)
-hooks       → toda lógica de estado, efeitos e chamadas a serviços
-services    → chamadas HTTP/WS isoladas (sem JSX, sem estado de UI)
-```
-
-Ver `.cursor/rules/020-frontend-react.mdc`.
-
-## Como este repo deve ser usado (fluxo SDD)
-
-1. Toda funcionalidade nasce como uma pasta em `specs/NNN-nome-da-feature/`
-   contendo `spec.md` (o quê/por quê), `plan.md` (como, tecnicamente) e
-   `tasks.md` (checklist executável).
-2. O Cursor (ou qualquer agente) **deve ler a spec correspondente antes de
-   escrever código** — ver `.cursor/rules/030-sdd-workflow.mdc`.
-3. Implementação segue TDD: teste primeiro (red), implementação mínima (green),
-   refatoração (refactor).
-4. Specs já criadas nesta POC cobrem os requisitos mínimos (a, b, c, d) e o
-   requisito opcional (e).
-
-## Subindo a infraestrutura local
-
-**Adicionar o arquivo google-credentials.json na pasta /apps/api (contem as credenciais para acessar e usar o GCP)**
+Pré-requisito: Docker com Compose v2.
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
 
-Serviços esperados (definidos em `docker-compose.yml`):
+Web em http://localhost:5173 e API em http://localhost:8000/docs. Sem credenciais do Google Cloud, use `AI_PROVIDER=fake` no `.env`. Para a IA real, variáveis e execução sem Docker, veja [docs/SETUP.md](docs/SETUP.md).
 
-- `mongo` — MongoDB 7, porta `27017`
-- `api` — FastAPI, porta `8000` (docs em `/docs`)
-- `web` — React (Vite dev server), porta `5173`
+## Testes
+
+```bash
+cd apps/api && pip install -r requirements.txt && pytest
+```
+
+O frontend ainda não tem testes automatizados.
+
+## Documentação
+
+- [Arquitetura](docs/ARCHITECTURE.md): camadas, fluxo de mensagens, modelo de dados, decisões e fluxo SDD
+- [Setup](docs/SETUP.md): variáveis de ambiente, IA real, execução sem Docker e problemas comuns
+
+## O que estudei aqui
+
+- API em camadas no FastAPI com injeção de dependências
+- MongoDB assíncrono com Motor e testes com `mongomock-motor`
+- Provedores de IA intercambiáveis com `Protocol`
+- Spec-Driven Development e separação entre lógica e apresentação no React
+
+## Roadmap
+
+- [x] Conversa e mensagens via REST, IA com objetivo, design system
+- [ ] Corrigir o provedor Anthropic (`await` em cliente síncrono)
+- [ ] Validar o `ObjectId` em `add_message` (hoje gera erro 500)
+- [ ] CI com pytest e ruff
+- [ ] Streaming das respostas por WebSocket (spec 003)
+- [ ] Testes do frontend
+
+---
+<div align="center">Feito por <a href="https://github.com/Sena32">Ailton Sena</a></div>
